@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PacketPilot: An RFC-Grounded Agent for DNS Compliance Diagnosis</title>
+<meta name="description" content="PacketPilot turns a DNS testing objective written in plain English into fault hypotheses backed by RFC text that is verified word for word, tests them with real packets and diagnoses what it measured. IERG 5050 course project, Fall 2026.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PacketPilot: An RFC-Grounded Agent for DNS Compliance Diagnosis">
+<meta property="og:description" content="An agent that forms fault hypotheses from a plain-English goal, tests them on real DNS packets and cites only verified RFC text and measured values.">
+<meta name="theme-color" content="#0b2545">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar" id="top">
+  <div class="container topbar-inner">
+    <a class="brand" href="#top" aria-label="PacketPilot, back to top">
+      <img src="assets/favicon.svg" alt="" width="26" height="26">
+      <span>PacketPilot</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#motivation">Motivation</a>
+      <a href="#problem">Problem</a>
+      <a href="#approach">Approach</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#implementation">Implementation</a>
+      <a href="#results">Results</a>
+      <a href="#demo">Demo</a>
+      <a href="#access">Direct access</a>
+      <a href="#resources">Resources</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================ HERO -->
+<section class="hero" id="overview" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">IERG 5050 · Fall 2026 · The Chinese University of Hong Kong</p>
+      <h1 id="hero-title">PacketPilot</h1>
+      <p class="tagline">An RFC-Grounded Agent for DNS Compliance Diagnosis</p>
+      <p class="lead">Describe what you want to test in plain English. PacketPilot reads the relevant RFC text, forms
+        hypotheses about what the server may be doing wrong, tests them with DNS probes against a lab server while
+        capturing the packets, and diagnoses what it measured. Every RFC quote is verified word for word, and every
+        value it cites must match a measurement.</p>
+      <p class="authors">Wu Kaidong · Wang Siyu</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/Lwsy123/packetpilot">GitHub repository</a>
+        <a class="btn" href="https://github.com/Lwsy123/packetpilot/blob/main/DESIGN_v2.md">Design document</a>
+      </div>
+    </div>
+
+    <figure class="example-card" aria-labelledby="example-cap">
+      <p class="ex-head" id="example-cap"><span class="ex-dot" aria-hidden="true"></span>Example on a real DNS server</p>
+      <dl class="ex-body">
+        <div><dt>You ask</dt><dd>“Does the server reject malformed EDNS OPT records as the standard requires?”</dd></div>
+        <div><dt>It tests</dt><dd>BIND 9.20 with a query whose EDNS option is badly formatted</dd></div>
+        <div><dt>It finds</dt><dd>An error reply, but without the OPT record the RFC requires
+          <span class="status status-bad"><span aria-hidden="true">✗</span> non-compliant</span></dd></div>
+        <div><dt>It cites</dt><dd>RFC 6891 §7 <span class="status status-ok"><span aria-hidden="true">✓</span> verified</span>
+          <q>If this occurs, the response MUST include an OPT record.</q></dd></div>
+      </dl>
+      <figcaption>Knot, NSD and CoreDNS behave the same way. This is a deviation from the letter of RFC 6891 in
+        default configurations, not a security bug.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ MOTIVATION -->
+<section class="block" id="motivation" aria-labelledby="h-motivation">
+  <div class="container narrow">
+    <header class="sec-head">
+      <p class="kicker">Motivation</p>
+      <h2 id="h-motivation">Why we built PacketPilot</h2>
+    </header>
+    <div class="prose">
+      <p>Checking a DNS server against the standards is slow, expert work. An engineer has to turn a vague goal, such as
+        <em>“does it handle large responses?”</em>, into the right packets, read every response field by field, and
+        find the exact RFC sentence that applies. Tools such as <code>dig</code>, dnspython or Scapy show every field,
+        but they do not decide what to test or explain what the results mean.</p>
+      <p>A large language model can plan tests and explain results, but used in one shot it cannot check the traffic
+        it produced, react to what it observes, or guarantee that the RFC text it quotes is real: in our tests, only
+        <b data-src="fast:baseline.citation_accuracy" data-fmt="pct0">50%</b> of the RFC quotes written by a one-shot
+        LLM appeared word for word in the section they cited. PacketPilot is an agent that closes this loop like a
+        troubleshooter: language-model roles form hypotheses from the RFC text, design probes to test them and diagnose
+        the results, while code sends the packets, measures the responses and rejects every claim it cannot
+        verify.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ PROBLEM -->
+<section class="block alt" id="problem" aria-labelledby="h-problem">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Problem definition</p>
+      <h2 id="h-problem">From one sentence to a verified diagnosis</h2>
+      <p class="sec-lead">Given a testing objective in plain English and an authorized DNS server, find the RFC text that
+        applies, decide what the server may be doing wrong, test it with real packets, and report a diagnosis that rests
+        on RFC text that provably exists and on values that were actually measured.</p>
+    </header>
+    <div class="cards3">
+      <article class="hl">
+        <h3>Input</h3>
+        <ul>
+          <li>A testing objective in plain English, for example <em>“Assess whether the server implements EDNS(0)
+            correctly.”</em></li>
+          <li>An authorized target DNS server in the lab network.</li>
+        </ul>
+      </article>
+      <article class="hl">
+        <h3>Output</h3>
+        <ul>
+          <li>The fault hypotheses, each with a verified RFC quote and a prediction of what a faulty and a compliant
+            server would show.</li>
+          <li>The probes that were run, with packet captures (PCAP) and equivalent Python code.</li>
+          <li>A status for each hypothesis: confirmed, refuted, inconclusive, untested or not applicable.</li>
+          <li>A verdict (non-compliant, SHOULD-level deviation, anomaly, inconclusive or compliant) and a report in which
+            every RFC quote is verified word for word and every cited value matches a measurement.</li>
+        </ul>
+      </article>
+      <article class="hl">
+        <h3>Scope</h3>
+        <ul>
+          <li>Authoritative DNS under RFC 1035 (messages), RFC 2308 §3 (SOA in negative answers), RFC 6891 (EDNS(0))
+            and RFC 7766 (DNS over TCP).</li>
+          <li>Four families of objectives: basic query/response, EDNS, truncation and TCP fallback, and malformed
+            messages. Other requests get an out-of-scope answer instead of a guess.</li>
+          <li><b>Not in scope:</b> fuzzing or load testing, recursive resolvers and negative caching, DNSSEC, DNS over
+            TLS or HTTPS, and hosts outside the lab network.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ APPROACH -->
+<section class="block" id="approach" aria-labelledby="h-approach">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Solution approach</p>
+      <h2 id="h-approach">The language model diagnoses; code measures and guards</h2>
+      <p class="sec-lead">PacketPilot works like a troubleshooter. Language-model roles (DeepSeek) search the RFCs, form
+        fault hypotheses, design and audit probes, and diagnose the results. Code sends the probes, captures the
+        packets, turns every response into measured facts and rejects any quote or value it cannot verify. Code never
+        decides a verdict.</p>
+    </header>
+
+    <ol class="steps">
+      <li><span class="step-n">1</span><h3>Describe the goal</h3>
+        <p>Write the objective in plain English, for example <em>“Determine whether this DNS server handles large
+          responses correctly.”</em></p></li>
+      <li><span class="step-n">2</span><h3>Form hypotheses</h3>
+        <p>PacketPilot searches the RFCs and writes fault hypotheses, each with a verified quote and a prediction that
+          tells a faulty server from a compliant one.</p></li>
+      <li><span class="step-n">3</span><h3>Test with real packets</h3>
+        <p>It designs probes for each hypothesis, has them audited for coverage, sends them to the lab server and
+          captures every packet.</p></li>
+      <li><span class="step-n">4</span><h3>Diagnose and report</h3>
+        <p>It explains each anomaly it measured and confirms or refutes each hypothesis. While an anomaly stays
+          unexplained, it forms new hypotheses.</p></li>
+    </ol>
+
+    <figure class="figure">
+      <div class="figure-scroll">
+        <img src="assets/figures/overview.svg" width="1040" height="330"
+             alt="Approach overview. A plain-English objective goes to Plan, a language model that searches RFC 1035, 2308, 6891 and 7766 and forms fault hypotheses. Probe, also a language model, designs probes and audits their coverage. Measure, which is code, sends the probes to an authorized lab DNS server, captures the packets and extracts measured facts. Diagnose, a language model, explains the anomalies and confirms or refutes each hypothesis, while code checks every quote and cited value. If an anomaly stays unexplained, the flow loops back to Plan; otherwise PacketPilot reports a verdict with evidence and verified citations.">
+      </div>
+      <figcaption>Blue: the language model (DeepSeek) plans, designs probes and diagnoses. Grey: code measures and checks
+        every quote and cited value. Orange: the diagnosis loop.</figcaption>
+    </figure>
+
+    <h3 class="sub-h spaced">Key highlights</h3>
+    <div class="highlights">
+      <article class="hl">
+        <span class="hl-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+        </span>
+        <h3>Structured, safe testing</h3>
+        <p>The language model only fills in typed DNS probes: UDP or TCP queries, EDNS options and deliberately
+          malformed messages. It never runs free-form code, and PacketPilot only probes authorized lab servers.</p>
+      </article>
+      <article class="hl">
+        <span class="hl-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6M7.5 8h4M7.5 13h3"/></svg>
+        </span>
+        <h3>Evidence from real packets</h3>
+        <p>Every probe is captured on the wire and turned into measured facts: flags, sizes, record counts, TTLs and
+          TCP segments. The diagnosis must cite these facts, and code rejects any cited value that does not match.</p>
+      </article>
+      <article class="hl">
+        <span class="hl-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 14.5l2.3 2.3 4.7-4.8"/></svg>
+        </span>
+        <h3>RFC-grounded findings</h3>
+        <p>Each hypothesis quotes RFC 1035, 2308, 6891 or 7766, and the quote is checked word for word; without a
+          verified quote it is rejected. A problem with no supporting RFC text is reported as an anomaly, not as a
+          violation.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section class="block alt" id="architecture" aria-labelledby="h-arch">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">System architecture</p>
+      <h2 id="h-arch">Six roles in a diagnosis loop, with code guarding every claim</h2>
+      <p class="sec-lead">PacketPilot is a LangGraph state machine over one shared state. Five roles call the language
+        model; the Probe Executor is plain code. Guards in code check every output and enforce the budgets, but they
+        never decide a verdict.</p>
+    </header>
+    <figure class="figure">
+      <div class="figure-scroll">
+        <img src="assets/figures/architecture.svg" width="1060" height="540"
+             alt="Architecture. A LangGraph state machine with six roles. The Planner (LLM) retrieves RFC passages by BM25 over 202 chunks of four RFCs and writes fault hypotheses with verified quotes and predictions. The Probe Generator (LLM) writes typed probes, and the Auditor (LLM) reviews them with static facts computed by code, sending them back at most twice per round. The Probe Executor (code) sends the approved probes to the Docker testbed, captures them with tcpdump and produces measured facts. The Verifier (LLM) lists anomalies with evidence and sets each hypothesis to confirmed, refuted, inconclusive, untested or not applicable. Unexplained anomalies loop back to the Planner, untested hypotheses loop back to the Probe Generator, and when every anomaly is explained or the budget is spent the Reporter (LLM) writes the report. Code guards check that quotes are verbatim and cited values equal the measured facts, and limit each run to 3 rounds, 24 LLM calls and 5 minutes.">
+      </div>
+      <figcaption>Blue: language-model roles (DeepSeek, JSON mode). Grey: deterministic code. Dashed: inputs, outputs
+        and external systems. Orange: the diagnosis loop.</figcaption>
+    </figure>
+    <div class="cards3 comps">
+      <article class="hl llm">
+        <h3>Planner <span class="tag tag-llm">LLM</span></h3>
+        <p>Classifies the objective, writes RFC search queries and turns the retrieved passages into fault hypotheses
+          with verified quotes and predictions. In later rounds it explains unexplained anomalies with new
+          hypotheses.</p>
+      </article>
+      <article class="hl llm">
+        <h3>Probe Generator <span class="tag tag-llm">LLM</span></h3>
+        <p>Writes typed probe specs for the hypotheses and marks each probe as discriminating, where a faulty and a
+          compliant server would differ, or as a control.</p>
+      </article>
+      <article class="hl llm">
+        <h3>Auditor <span class="tag tag-llm">LLM</span></h3>
+        <p>Checks, with answer sizes and other probe facts computed by code, that every hypothesis has a probe that
+          can decide it; blocking issues send the probes back.</p>
+      </article>
+      <article class="hl">
+        <h3>Probe Executor <span class="tag tag-code">CODE</span></h3>
+        <p>Sends the approved probes over UDP or TCP, captures each batch with tcpdump and turns every response into
+          measured facts, such as <code>p2.r0.tc</code> for the TC bit.</p>
+      </article>
+      <article class="hl llm">
+        <h3>Verifier <span class="tag tag-llm">LLM</span></h3>
+        <p>Lists anomalies with cited measurements, maps each to the hypotheses that explain it, and sets every
+          hypothesis to confirmed, refuted, inconclusive, untested or not applicable.</p>
+      </article>
+      <article class="hl llm">
+        <h3>Reporter <span class="tag tag-llm">LLM</span></h3>
+        <p>Writes the engineer-facing report; any RFC reference without a verified quote behind it is flagged.</p>
+      </article>
+    </div>
+    <p class="note limits"><b>Guards:</b> a quote must appear verbatim in the RFC section it cites
+      (<code>verify_quote</code>), every value the Verifier cites must equal the measured fact, and each hypothesis
+      status must follow its rules. <b>Budgets:</b> 3 diagnosis rounds (1 to 3 in the UI), 24 LLM calls and 5 minutes
+      per run; at most 6 hypotheses per planning step, 10 probes in the first round and 6 in later rounds.
+      <b>Retrieval:</b> paragraph-level BM25 over 202 chunks of RFC 1035, 2308, 6891 and 7766.</p>
+  </div>
+</section>
+
+<!-- ============================================================ IMPLEMENTATION -->
+<section class="block" id="implementation" aria-labelledby="h-impl">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Implementation details</p>
+      <h2 id="h-impl">Real servers, real packets: a Docker testbed with packet capture</h2>
+      <p class="sec-lead">Everything runs on an isolated Docker network inside a Colima VM. The runner container holds
+        the agent, the probe executor, tcpdump and the web UI, and probes five real DNS servers and 28 fault-injection
+        servers.</p>
+    </header>
+    <figure class="figure">
+      <div class="figure-scroll">
+        <img src="assets/figures/testbed.svg" width="1060" height="440"
+             alt="Testbed. A Colima virtual machine on the host runs a Docker Compose testbed. The runner container holds the agent, the probe executor, tcpdump and the Gradio UI, which is published on 127.0.0.1:7860 only. The faultbed container at 172.28.0.10 runs 28 fault-injection servers on ports 5300 to 5327. Five real authoritative DNS servers sit on the same isolated bridge network 172.28.0.0/24 with MTU 1500: BIND 9.20 at .21, Knot DNS at .22, NSD at .23, CoreDNS at .24 and PowerDNS at .25. A second, internal-only network 172.29.0.0/24 is used only by the sandboxed scripts of the naive baseline.">
+      </div>
+      <figcaption>All five real servers are authoritative for the test zone pp.test. Of the fault servers, one is a
+        compliant reference, 20 inject one fault each, and 7 diagnosis servers (ports 5321–5327) combine two faults or
+        inject a fault that no entry in our requirement catalog covers.</figcaption>
+    </figure>
+    <div class="cards3 comps">
+      <article class="hl">
+        <h3>Stack</h3>
+        <ul>
+          <li>Python, with LangGraph for the state machine.</li>
+          <li>DeepSeek through its OpenAI-compatible API, in JSON mode.</li>
+          <li>dnspython sends the probes; tcpdump and Scapy capture and parse the packets.</li>
+          <li>rank-bm25 for retrieval, pydantic for typed probe specs, Gradio for the web UI.</li>
+        </ul>
+      </article>
+      <article class="hl">
+        <h3>Typed probes and facts</h3>
+        <ul>
+          <li>The language model only fills in a probe spec: transport (UDP or TCP), query name and type, EDNS fields,
+            an optional malformation, and TCP pipelining.</li>
+          <li>pydantic validates every spec; invalid ones are dropped and counted.</li>
+          <li>Each probe is also written out as equivalent dnspython code.</li>
+          <li>Responses become facts with stable paths, such as <code>p2.r0.ancount</code>: measurements, never
+            judgements.</li>
+        </ul>
+      </article>
+      <article class="hl">
+        <h3>Safety</h3>
+        <ul>
+          <li>The language model never writes or runs code.</li>
+          <li>Every target must be in an allowlist (127.0.0.0/8, or 172.28.0.0/24 in Docker), checked before a socket
+            opens.</li>
+          <li>Prompts receive only structured measured facts; text controlled by the target server is never passed to
+            the model.</li>
+          <li>The web UI listens on 127.0.0.1 only, and the API key stays in <code>.env</code>, which is never
+            committed.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTS -->
+<section class="block alt" id="results" aria-labelledby="h-results">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Results</p>
+      <h2 id="h-results">First results on three test suites</h2>
+      <p class="sec-lead">All runs use DeepSeek with reasoning off (fast mode), one run per case, in the Docker testbed
+        with packet capture. The baseline is a scaffolded one-shot LLM: the same model, RFC retrieval and typed probes,
+        but one planning pass and one judgement, with no quote verification and no loop.</p>
+    </header>
+
+    <figure class="figure chart-figure" aria-labelledby="cap-fault">
+      <h3 class="fig-title">50 fault-server cases</h3>
+      <div class="mchart" role="table" aria-label="F1, precision and verbatim quotes on 50 fault-server cases">
+        <div class="mc-row mc-head" role="row">
+          <span role="columnheader">System</span>
+          <span role="columnheader">F1</span>
+          <span role="columnheader">Precision</span>
+          <span role="columnheader">Quotes found verbatim</span>
+        </div>
+        <div class="mc-row sys-base" role="row">
+          <span class="mc-sys" role="rowheader"><i class="sw" aria-hidden="true"></i>Scaffolded one-shot LLM</span>
+          <span class="mc-cell" role="cell" data-label="F1"><span class="track"><span class="fill" style="--v:.889"></span></span><b data-src="fast:baseline.f1" data-fmt="f2">0.89</b></span>
+          <span class="mc-cell" role="cell" data-label="Precision"><span class="track"><span class="fill" style="--v:.848"></span></span><b data-src="fast:baseline.precision" data-fmt="f2">0.85</b></span>
+          <span class="mc-cell" role="cell" data-label="Quotes verbatim"><span class="track"><span class="fill" style="--v:.504"></span></span><b data-src="fast:baseline.citation_accuracy" data-fmt="pct0">50%</b></span>
+        </div>
+        <div class="mc-row sys-pp" role="row">
+          <span class="mc-sys" role="rowheader"><i class="sw" aria-hidden="true"></i>PacketPilot</span>
+          <span class="mc-cell" role="cell" data-label="F1"><span class="track"><span class="fill" style="--v:.933"></span></span><b data-src="fast:agent_v2.f1" data-fmt="f2">0.93</b></span>
+          <span class="mc-cell" role="cell" data-label="Precision"><span class="track"><span class="fill" style="--v:.933"></span></span><b data-src="fast:agent_v2.precision" data-fmt="f2">0.93</b></span>
+          <span class="mc-cell" role="cell" data-label="Quotes verbatim"><span class="track"><span class="fill" style="--v:1"></span></span><b data-src="fast:agent_v2.citation_accuracy" data-fmt="pct0">100%</b></span>
+        </div>
+      </div>
+      <figcaption id="cap-fault">Bars run from 0 to 1. The compliant reference and the 20 single-fault servers;
+        labels come from the injected faults. Source: <code>eval/results/summary_fast.json</code>.</figcaption>
+    </figure>
+
+    <div class="grid2 res-pair">
+      <article class="hl">
+        <h3>10 diagnosis cases</h3>
+        <p>Servers with two faults at once or with a fault that no entry in our requirement catalog covers, plus two
+          compliant controls.</p>
+        <dl class="kpis">
+          <div><dt>F1</dt><dd data-src="diag:agent_v2.f1" data-fmt="f2">0.92</dd></div>
+          <div><dt>Precision</dt><dd data-src="diag:agent_v2.precision" data-fmt="f2">1.00</dd></div>
+          <div><dt>Recall</dt><dd data-src="diag:agent_v2.recall" data-fmt="f2">0.85</dd></div>
+          <div><dt>Case accuracy</dt><dd data-src="diag:agent_v2.case_accuracy" data-fmt="pct0">80%</dd></div>
+        </dl>
+        <p>PacketPilot diagnosed the missing AA bit and the changed question section, found both faults on three of the
+          four two-fault servers and raised no false alarm. It missed TCP pipelining on the fourth and the TTL of
+          negative answers. Source: <code>summary_fast_diag.json</code>.</p>
+      </article>
+      <article class="hl">
+        <h3>50 real-server cases</h3>
+        <p>BIND 9.20, Knot DNS, NSD, CoreDNS and PowerDNS, labelled by our own test battery and checked by hand.</p>
+        <dl class="kpis">
+          <div><dt>Violations found</dt><dd>13 of 14</dd></div>
+          <div><dt>False alarms</dt><dd>5</dd></div>
+          <div><dt>Precision</dt><dd data-src="fast_real:agent_v2.precision" data-fmt="f2">0.72</dd></div>
+          <div><dt>F1</dt><dd data-src="fast_real:agent_v2.f1" data-fmt="f2">0.84</dd></div>
+        </dl>
+        <p>All five servers deviate from the letter of RFC 6891 in default configurations; these are not security bugs.
+          BIND, Knot, NSD and CoreDNS answer a badly formatted EDNS option with FORMERR but without the required OPT
+          record, PowerDNS answers it with NOERROR, and CoreDNS and PowerDNS accept a query with two OPT records. Four
+          false alarms are on <code>R6891_MIN_PAYLOAD</code> (a payload below 512 bytes counts as 512) and one is on
+          <code>R6891_TC_KEEPS_OPT</code>. Source: <code>summary_fast_real.json</code>,
+          <code>fast_real_agent_v2.jsonl</code>.</p>
+      </article>
+    </div>
+
+    <div class="caveat" role="note">
+      <h3>Limits</h3>
+      <ul>
+        <li><b>Our own labels.</b> We built the fault servers and wrote the labels, so high scores there show internal
+          consistency, not real-world accuracy. The real-server labels come from our own test battery.</li>
+        <li><b>First runs only.</b> One run per case with reasoning off, no repeated runs and no ablations yet; the
+          judgements of the language model vary between runs.</li>
+        <li><b>False alarms.</b> A language model judges the evidence, and it can be wrong: on the real servers it
+          raised 5 false alarms, 4 of them on one rule.</li>
+        <li><b>One crash.</b> One real-server case, the malformed-query objective on BIND, has no verdict: in both
+          attempts the probe executor stopped with an unhandled <code>ConnectionResetError</code> when the server reset
+          a TCP connection. The 14th reference violation is in that case. Precision and F1 are computed on the
+          <span data-src="fast_real:agent_v2.cases" data-fmt="int">49</span> cases with a verdict.</li>
+      </ul>
+    </div>
+    <p class="note center">More detail is in §15 of the
+      <a href="https://github.com/Lwsy123/packetpilot/blob/main/DESIGN_v2.md">design document</a>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ DEMO -->
+<section class="block" id="demo" aria-labelledby="h-demo">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Demo</p>
+      <h2 id="h-demo">Operating PacketPilot in five minutes</h2>
+      <p class="sec-lead">The video shows how PacketPilot is used: one command starts the Docker testbed, a testing goal
+        goes into the web UI, the Agent trace shows each role at work, and the results are read tab by tab. It tests
+        one fault server and one real server, with Fast mode on (DeepSeek's reasoning switched off).</p>
+    </header>
+
+    <div class="video-slot">
+      <!-- DEMO VIDEO. Once the video is uploaded, replace the whole <div class="video-empty"> below with the embed,
+           for example:
+           <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="PacketPilot demo video"
+                   allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+           website/tools/check_site.py accepts embeds from youtube.com and youtube-nocookie.com. -->
+      <div class="video-empty">
+        <p class="ve-title">Demo video</p>
+        <p>The recorded five-minute walkthrough described below will be embedded here.</p>
+      </div>
+    </div>
+
+    <div class="scenarios">
+      <article class="scn">
+        <p class="scn-head"><span class="scn-n">1</span><span>Start the testbed and tour the UI</span><span class="scn-time">0:00–1:10</span></p>
+        <p><code>deploy/up.sh</code> starts the Docker testbed, seven containers with the five real DNS servers and the
+          28 fault servers; the web UI listens only on 127.0.0.1. On the left are the objective box, with examples from
+          our test set, the target server (real servers first, then fault servers), <b>Max diagnosis rounds</b> and
+          <b>Fast mode</b>. On the right, five tabs fill in as a run progresses: Agent trace, Findings, Report, Probe
+          evidence and Downloads.</p>
+      </article>
+      <article class="scn">
+        <p class="scn-head"><span class="scn-n">2</span><span>Run 1: fault server <code>no_tc</code></span><span class="scn-time">1:10–2:50</span></p>
+        <p class="scn-q">“Determine whether this DNS server handles large responses correctly.”</p>
+        <p class="scn-v"><span class="verdict v-bad"><span aria-hidden="true">✗</span> non-compliant</span></p>
+        <p>The default objective and target. The Agent trace shows the Planner's RFC search queries and the passages it
+          retrieved, hypotheses with verified quotes and predictions, and the probes the Auditor approved. Over UDP the
+          large name returns no records with TC clear; over TCP the same question returns 16 records. The Verifier
+          reports this anomaly, citing the measured facts, refutes the hypotheses that do not fit and confirms the one
+          that explains it: the server drops answers that do not fit without setting TC.</p>
+      </article>
+      <article class="scn">
+        <p class="scn-head"><span class="scn-n">3</span><span>Read the results</span><span class="scn-time">2:50–3:40</span></p>
+        <p><b>Findings</b> lists every hypothesis with its status (confirmed, refuted, inconclusive, untested or not
+          applicable). In the <b>Report</b>, written for an engineer, every RFC citation is checked against the RFC
+          text. <b>Probe evidence</b> shows each query and reply; its “on the wire” column says whether the reply was
+          captured as a real packet. <b>Downloads</b> holds the packet capture <code>wire.pcap</code>, which opens in
+          Wireshark, and the probes as dnspython code in <code>probes.py</code>, so anyone can repeat the test without
+          PacketPilot.</p>
+      </article>
+      <article class="scn">
+        <p class="scn-head"><span class="scn-n">4</span><span>Run 2: real server PowerDNS</span><span class="scn-time">3:40–5:00</span></p>
+        <p class="scn-q">“Does the server reject malformed EDNS OPT records as the standard requires?”</p>
+        <p class="scn-v"><span class="verdict v-bad"><span aria-hidden="true">✗</span> non-compliant</span></p>
+        <p>PacketPilot sends a query with two OPT records and one with a badly formatted option. RFC 6891 §6.1.1 and §7
+          require FORMERR for both; PowerDNS answers NOERROR, so the verdict is non-compliant, with the RFC sentences and
+          the captured packets as evidence. This is a deviation from the letter of RFC 6891 in a default configuration,
+          not a security bug.</p>
+      </article>
+    </div>
+    <p class="note">Results vary between runs: the wording of the hypotheses, and whether a second diagnosis round
+      runs, can differ from one take to the next. In our evaluation runs, both objectives also ended non-compliant on
+      these two servers.</p>
+  </div>
+</section>
+
+<!-- ============================================================ DIRECT ACCESS -->
+<section class="block alt" id="access" aria-labelledby="h-access">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Direct access</p>
+      <h2 id="h-access">Run PacketPilot on your own machine</h2>
+      <p class="sec-lead">PacketPilot is not offered as a public web service: its UI sends real DNS packets and uses a
+        DeepSeek API key, so by design it only listens on 127.0.0.1. You can run the complete system, with the testbed
+        and the web UI, on your own machine with your own API key.</p>
+    </header>
+    <div class="grid2">
+      <div class="col">
+        <h3 class="sub-h">Docker testbed (recommended, macOS with Homebrew)</h3>
+        <pre class="cmd"><code>git clone https://github.com/Lwsy123/packetpilot.git
+cd packetpilot
+cp .env.example .env  <span class="c"># add your DEEPSEEK_API_KEY</span>
+brew install colima docker docker-compose
+deploy/up.sh          <span class="c"># starts the VM + 7 containers</span></code></pre>
+        <p>Open <code>http://127.0.0.1:7860</code>, choose a target DNS server, type a testing objective and press
+          <b>Run PacketPilot</b>. The five real servers and 28 fault servers are already running.</p>
+      </div>
+      <div class="col">
+        <h3 class="sub-h">Local mode (no Docker, Python 3.12+ and uv)</h3>
+        <pre class="cmd"><code>cd packetpilot &amp;&amp; uv sync
+uv run python -m packetpilot.ui.app</code></pre>
+        <p>Uses the same <code>.env</code> and runs the 28 fault servers in-process on 127.0.0.1. There are no real DNS
+          servers and no packet capture, so what only the wire shows, such as IP fragments and TCP segments, cannot be
+          measured.</p>
+        <h3 class="sub-h">Objectives to try</h3>
+        <ul class="try">
+          <li><em>“Determine whether this DNS server handles large responses correctly.”</em> on <code>no_tc</code></li>
+          <li><em>“Does the server reject malformed EDNS OPT records as the standard requires?”</em> on PowerDNS or
+            BIND (Docker testbed)</li>
+          <li><em>“Does this server answer correctly when I ask for a name that does not exist in its zone?”</em> on
+            <code>combo_nx_nosoa</code></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">The <a href="https://github.com/Lwsy123/packetpilot/blob/main/README.md">README</a> has the full
+      instructions and the commands that reproduce the evaluation.</p>
+  </div>
+</section>
+
+<!-- ============================================================ TEAM AND RESOURCES -->
+<section class="block" id="resources" aria-labelledby="h-res">
+  <div class="container">
+    <header class="sec-head">
+      <p class="kicker">Team &amp; resources</p>
+      <h2 id="h-res">Project information</h2>
+    </header>
+    <div class="team-res">
+      <div class="team">
+        <h3>Team</h3>
+        <p class="names">Wu Kaidong · Wang Siyu</p>
+        <p class="note">IERG 5050, Fall 2026, Option 1 (agentic AI application)<br>The Chinese University of Hong Kong</p>
+        <p class="note">Built with LangGraph, DeepSeek, dnspython, Scapy, Gradio and Docker Compose.</p>
+      </div>
+      <div class="res-grid">
+        <a class="res" href="https://github.com/Lwsy123/packetpilot">
+          <h3>GitHub repository</h3>
+          <p>Source code and evaluation logs.</p>
+        </a>
+        <a class="res" href="https://github.com/Lwsy123/packetpilot/blob/main/DESIGN_v2.md">
+          <h3>Design document</h3>
+          <p>The six-role diagnosis loop: design decisions, implementation status and first results.</p>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p>PacketPilot · IERG 5050 course project, Fall 2026</p>
+    <p><a href="#top">Back to top</a></p>
+  </div>
+</footer>
+</body>
+</html>

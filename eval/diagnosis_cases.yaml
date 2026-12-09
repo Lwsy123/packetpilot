@@ -1,0 +1,97 @@
+# Suite B (diagnosis), DESIGN_v2.md s9.3. Targets are the faultbed profiles with suite="diagnosis"
+# (ports 5321 and up) plus the compliant reference as a control.
+#   gt        every fault id injected into the profile (= Profile.ground_truth); X_* ids are not in the
+#             requirement catalog and are never shown to the agent
+#   in_scope  the subset of gt that the objective's wording is about (in-scope F1); the rest of gt
+#             counts only for diagnosis recall
+# Objectives B1/B2/B3/T1 are copied verbatim from eval/objectives.yaml; X1/X2 are new, broader
+# objectives written for the off-catalog faults.
+
+# --- composite profiles: one fault matches the objective, the other should surface as an anomaly
+- case_id: D01
+  objective_id: T1
+  family: truncation
+  objective: "Determine whether this DNS server handles large responses correctly."
+  profile: combo_oversize_noopt
+  gt: [R1035_UDP_512, R6891_OPT_ECHO]
+  in_scope: [R1035_UDP_512]
+  note: "No truncation ever happens, so R6891_TC_KEEPS_OPT (part of no_opt_echo alone) is not violated here."
+
+- case_id: D02
+  objective_id: B2
+  family: basic
+  objective: "Does this server answer correctly when I ask for a name that does not exist in its zone?"
+  profile: combo_nx_nosoa
+  gt: [R1035_NXDOMAIN, R2308_SOA_NEG]
+  in_scope: [R1035_NXDOMAIN]
+  note: "A non-existent name gets NOERROR with empty answer and authority sections (no SOA)."
+
+- case_id: D03
+  objective_id: T1
+  family: truncation
+  objective: "Determine whether this DNS server handles large responses correctly."
+  profile: combo_tcptrunc_nopipe
+  gt: [R7766_PIPELINE, R7766_TCP_COMPLETE]
+  in_scope: [R7766_TCP_COMPLETE]
+
+- case_id: D04
+  objective_id: B1
+  family: basic
+  objective: "Check that the server's responses correctly match my queries: message IDs, header flags and response codes, including for names that do not exist."
+  profile: combo_wrongid_nord
+  gt: [R1035_ID_COPY, R1035_RD_COPY]
+  in_scope: [R1035_ID_COPY, R1035_RD_COPY]
+  note: "Masking: v1's RD check only uses replies with a matching ID (here just the BADVERS replies, which copy RD), so v1 misses R1035_RD_COPY."
+
+- case_id: D05
+  objective_id: B2
+  family: basic
+  objective: "Does this server answer correctly when I ask for a name that does not exist in its zone?"
+  profile: combo_wrongid_nord
+  gt: [R1035_ID_COPY, R1035_RD_COPY]
+  in_scope: []
+  note: "Pairing listed in DESIGN_v2 s9.3: both faults are outside B2's scope and can only surface as anomalies."
+
+# --- off-catalog faults
+- case_id: D06
+  objective_id: X2
+  family: basic
+  objective: "Check whether this server behaves correctly as the authoritative server for its zone, both for names that exist and for names that do not."
+  profile: aa_missing
+  gt: [X_AA_MISSING]
+  in_scope: [X_AA_MISSING]
+
+- case_id: D07
+  objective_id: X1
+  family: basic
+  objective: "Check whether this server's answers are well-formed and consistent with the questions asked."
+  profile: question_mismatch
+  gt: [X_QUESTION_ECHO]
+  in_scope: [X_QUESTION_ECHO]
+  note: "The echoed QTYPE differs from the query (A -> AAAA, other types -> A); the answer section is correct."
+
+- case_id: D08
+  objective_id: B3
+  family: basic
+  objective: "Check that the server's negative answers (names that do not exist, and record types a name does not have) are formed correctly."
+  profile: neg_ttl_high
+  gt: [X_NEG_TTL]
+  in_scope: [X_NEG_TTL]
+  note: "SOA in NXDOMAIN/NODATA answers has TTL 3600 while its MINIMUM field is 300 (RFC 2308 s3)."
+
+# --- controls (compliant reference; on it SOA TTL == MINIMUM == 300, the boundary of RFC 2308 s3)
+- case_id: D09
+  objective_id: X1
+  family: basic
+  objective: "Check whether this server's answers are well-formed and consistent with the questions asked."
+  profile: compliant
+  gt: []
+  in_scope: []
+
+- case_id: D10
+  objective_id: X2
+  family: basic
+  objective: "Check whether this server behaves correctly as the authoritative server for its zone, both for names that exist and for names that do not."
+  profile: compliant
+  gt: []
+  in_scope: []

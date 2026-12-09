@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 330" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">PacketPilot overview</title>
+  <desc id="d">A plain-English objective goes to the Plan step (language model), which searches RFC 1035, 2308, 6891 and 7766 and forms fault hypotheses. The Probe step (language model) designs probes for the hypotheses and audits their coverage. The Measure step (code) sends the probes to an authorized lab DNS server, captures the packets and extracts measured facts. The Diagnose step (language model) explains the anomalies and confirms or refutes each hypothesis, while code checks every quote and every cited value. If an anomaly stays unexplained, the flow loops back to Plan for new hypotheses. Otherwise PacketPilot reports a verdict with evidence and verified citations.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrLoop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f47230"/>
+    </marker>
+    <style>
+      .llm { fill:#eaf3fd; stroke:#257de0; stroke-width:1.8 }
+      .det { fill:#f1f5f9; stroke:#64748b; stroke-width:1.8 }
+      .ext { fill:#ffffff; stroke:#94a3b8; stroke-width:1.5; stroke-dasharray:5 4 }
+      .ttl { font-size:17px; font-weight:700; fill:#0f172a }
+      .sub { font-size:13.5px; fill:#475569 }
+      .ctr { text-anchor:middle }
+      .pill-llm { fill:#1d5fbf }
+      .pill-det { fill:#5b6573 }
+      .pill-t { font-size:10px; font-weight:700; fill:#ffffff; letter-spacing:.06em; text-anchor:middle }
+      .edge { stroke:#64748b; stroke-width:1.8; fill:none; marker-end:url(#arr) }
+      .loop { stroke:#f47230; stroke-width:2.4; fill:none; marker-end:url(#arrLoop) }
+      .lbl-loop { font-size:13.5px; font-weight:600; fill:#b4480f; text-anchor:middle }
+      .leg { font-size:12.5px; fill:#475569 }
+    </style>
+  </defs>
+  <rect width="1040" height="330" fill="#ffffff"/>
+
+  <!-- diagnosis loop: Diagnose -> Plan -->
+  <path class="loop" d="M785 96 V50 H263 V94"/>
+  <text class="lbl-loop" x="524" y="40">anomaly still unexplained? form new hypotheses</text>
+
+  <!-- 1 objective -->
+  <rect class="ext" x="14" y="96" width="150" height="100" rx="12"/>
+  <text class="ttl" x="28" y="126">Objective</text>
+  <text class="sub" x="28" y="154">“Does it handle</text>
+  <text class="sub" x="28" y="173">large responses?”</text>
+
+  <!-- 2 plan -->
+  <rect class="llm" x="188" y="96" width="150" height="100" rx="12"/>
+  <text class="ttl" x="202" y="126">Plan</text>
+  <rect class="pill-llm" x="288" y="111" width="38" height="18" rx="9"/><text class="pill-t" x="307" y="124">LLM</text>
+  <text class="sub" x="202" y="154">search the RFCs</text>
+  <text class="sub" x="202" y="173">fault hypotheses</text>
+
+  <!-- 3 probe -->
+  <rect class="llm" x="362" y="96" width="150" height="100" rx="12"/>
+  <text class="ttl" x="376" y="126">Probe</text>
+  <rect class="pill-llm" x="462" y="111" width="38" height="18" rx="9"/><text class="pill-t" x="481" y="124">LLM</text>
+  <text class="sub" x="376" y="154">design probes</text>
+  <text class="sub" x="376" y="173">audit coverage</text>
+
+  <!-- 4 measure -->
+  <rect class="det" x="536" y="96" width="150" height="100" rx="12"/>
+  <text class="ttl" x="550" y="126">Measure</text>
+  <rect class="pill-det" x="630" y="111" width="44" height="18" rx="9"/><text class="pill-t" x="652" y="124">CODE</text>
+  <text class="sub" x="550" y="154">send and capture</text>
+  <text class="sub" x="550" y="173">measured facts</text>
+
+  <!-- 5 diagnose -->
+  <rect class="llm" x="710" y="96" width="150" height="100" rx="12"/>
+  <text class="ttl" x="724" y="126">Diagnose</text>
+  <rect class="pill-llm" x="810" y="111" width="38" height="18" rx="9"/><text class="pill-t" x="829" y="124">LLM</text>
+  <text class="sub" x="724" y="154">explain anomalies</text>
+  <text class="sub" x="724" y="173">confirm or refute</text>
+
+  <!-- 6 report -->
+  <rect class="ext" x="884" y="96" width="150" height="100" rx="12"/>
+  <text class="ttl" x="898" y="126">Report</text>
+  <text class="sub" x="898" y="154">verdict, evidence</text>
+  <text class="sub" x="898" y="173">verified quotes</text>
+
+  <!-- main flow -->
+  <path class="edge" d="M164 146 H186"/>
+  <path class="edge" d="M338 146 H360"/>
+  <path class="edge" d="M512 146 H534"/>
+  <path class="edge" d="M686 146 H708"/>
+  <path class="edge" d="M860 146 H882"/>
+
+  <!-- RFC corpus under Plan -->
+  <rect class="ext" x="193" y="238" width="140" height="56" rx="10"/>
+  <text class="sub ctr" x="263" y="261">RFC 1035 · 2308</text>
+  <text class="sub ctr" x="263" y="280">6891 · 7766</text>
+  <path class="edge" d="M263 238 V198"/>
+
+  <!-- lab server under Measure -->
+  <rect class="ext" x="541" y="238" width="140" height="56" rx="10"/>
+  <text class="sub ctr" x="611" y="261">authorized lab</text>
+  <text class="sub ctr" x="611" y="280">DNS server</text>
+  <path class="edge" d="M591 196 V236"/>
+  <path class="edge" d="M631 238 V198"/>
+
+  <!-- code guards under Diagnose -->
+  <rect class="det" x="715" y="238" width="140" height="56" rx="10"/>
+  <text class="sub ctr" x="785" y="261">code checks quotes</text>
+  <text class="sub ctr" x="785" y="280">and cited values</text>
+  <path class="edge" d="M765 196 V236"/>
+  <path class="edge" d="M805 238 V198"/>
+
+  <!-- legend -->
+  <rect class="llm" x="14" y="306" width="18" height="14" rx="3"/>
+  <text class="leg" x="40" y="318">language model</text>
+  <rect class="det" x="164" y="306" width="18" height="14" rx="3"/>
+  <text class="leg" x="190" y="318">deterministic code</text>
+  <path d="M336 313 H368" stroke="#f47230" stroke-width="2.4"/>
+  <text class="leg" x="376" y="318">diagnosis loop</text>
+</svg>

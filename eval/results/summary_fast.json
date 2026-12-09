@@ -1,0 +1,140 @@
+{
+ "agent": {
+  "cases": 50,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "case_accuracy": 1.0,
+  "executable_probe_rate": 1.0,
+  "citation_accuracy": 1.0,
+  "citations": 35,
+  "analyst_quote_accuracy": 0.982,
+  "unsupported_verdict_rate": 0.0,
+  "avg_probes": 7.86,
+  "avg_llm_calls": 2.44,
+  "avg_tokens": 8385,
+  "avg_seconds": 9.6,
+  "per_family": {
+   "basic": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 12
+   },
+   "edns": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 12
+   },
+   "malformed": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 10
+   },
+   "truncation": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 16
+   }
+  }
+ },
+ "baseline": {
+  "cases": 50,
+  "precision": 0.848,
+  "recall": 0.933,
+  "f1": 0.889,
+  "case_accuracy": 0.88,
+  "executable_probe_rate": 1.0,
+  "citation_accuracy": 0.504,
+  "citations": 883,
+  "analyst_quote_accuracy": null,
+  "unsupported_verdict_rate": 0.03,
+  "avg_probes": 9.78,
+  "avg_llm_calls": 2.0,
+  "avg_tokens": 11153,
+  "avg_seconds": 12.5,
+  "per_family": {
+   "basic": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 12
+   },
+   "edns": {
+    "precision": 1.0,
+    "recall": 0.833,
+    "f1": 0.909,
+    "case_accuracy": 0.917,
+    "cases": 12
+   },
+   "malformed": {
+    "precision": 0.857,
+    "recall": 1.0,
+    "f1": 0.923,
+    "case_accuracy": 0.9,
+    "cases": 10
+   },
+   "truncation": {
+    "precision": 0.733,
+    "recall": 0.917,
+    "f1": 0.815,
+    "case_accuracy": 0.75,
+    "cases": 16
+   }
+  }
+ },
+ "agent_v2": {
+  "cases": 50,
+  "precision": 0.933,
+  "recall": 0.933,
+  "f1": 0.933,
+  "case_accuracy": 0.92,
+  "executable_probe_rate": 1.0,
+  "citation_accuracy": 1.0,
+  "citations": 45,
+  "analyst_quote_accuracy": 0.0,
+  "unsupported_verdict_rate": 0.013,
+  "avg_probes": 9.28,
+  "avg_llm_calls": 6.6,
+  "avg_tokens": 31446,
+  "avg_seconds": 22.6,
+  "per_family": {
+   "basic": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 12
+   },
+   "edns": {
+    "precision": 0.857,
+    "recall": 1.0,
+    "f1": 0.923,
+    "case_accuracy": 0.917,
+    "cases": 12
+   },
+   "malformed": {
+    "precision": 1.0,
+    "recall": 0.833,
+    "f1": 0.909,
+    "case_accuracy": 0.9,
+    "cases": 10
+   },
+   "truncation": {
+    "precision": 0.917,
+    "recall": 0.917,
+    "f1": 0.917,
+    "case_accuracy": 0.875,
+    "cases": 16
+   }
+  }
+ }
+}

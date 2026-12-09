@@ -1,0 +1,75 @@
+# PacketPilot testbed: five real DNS implementations + the fault-injection server + the agent runner,
+# on an isolated bridge network (MTU 1500). The UI is published on 127.0.0.1:7860 only.
+name: packetpilot
+
+networks:
+  ppnet:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: "1500"
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+  # Internal network (no route outside) used only to execute LLM-written code for the naive baseline.
+  ppsandbox:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
+
+services:
+  runner:
+    build: {context: .., dockerfile: deploy/runner.Dockerfile}
+    image: packetpilot-runner
+    working_dir: /app
+    volumes: ["..:/app"]
+    env_file: ../.env
+    environment:
+      PACKETPILOT_MODE: docker
+      PACKETPILOT_ALLOWED_NETS: 172.28.0.0/24
+      PACKETPILOT_CAPTURE: "1"
+      PACKETPILOT_UI_HOST: 0.0.0.0
+    cap_add: [NET_RAW, NET_ADMIN]
+    ports: ["127.0.0.1:7860:7860"]
+    networks: [ppnet]   # dynamic address: captures filter on the target, so several runners can coexist
+    depends_on: [faultbed, bind9, knot, nsd, coredns, powerdns]
+    command: ["python", "-m", "packetpilot.ui.app"]
+
+  faultbed:
+    image: packetpilot-runner
+    working_dir: /app
+    volumes: ["..:/app:ro"]
+    environment: {PACKETPILOT_BIND_HOST: 0.0.0.0}
+    networks: {ppnet: {ipv4_address: 172.28.0.10}, ppsandbox: {ipv4_address: 172.29.0.10}}
+    command: ["python", "-m", "packetpilot.testbed.server"]
+
+  bind9:
+    image: internetsystemsconsortium/bind9:9.20
+    volumes: [./zones:/zones:ro, ./bind/named.conf:/etc/bind/named.conf:ro]
+    command: ["-g", "-c", "/etc/bind/named.conf", "-u", "bind"]
+    networks: {ppnet: {ipv4_address: 172.28.0.21}, ppsandbox: {ipv4_address: 172.29.0.21}}
+
+  knot:
+    image: cznic/knot:latest
+    volumes: [./zones:/zones:ro, ./knot/knot.conf:/config/knot.conf:ro]
+    command: ["knotd", "-c", "/config/knot.conf"]
+    networks: {ppnet: {ipv4_address: 172.28.0.22}, ppsandbox: {ipv4_address: 172.29.0.22}}
+
+  nsd:
+    build: ./nsd
+    image: packetpilot-nsd
+    volumes: [./zones:/zones:ro, ./nsd/nsd.conf:/etc/nsd/nsd.conf:ro]
+    networks: {ppnet: {ipv4_address: 172.28.0.23}, ppsandbox: {ipv4_address: 172.29.0.23}}
+
+  coredns:
+    image: coredns/coredns:latest
+    volumes: [./zones:/zones:ro, ./coredns/Corefile:/etc/coredns/Corefile:ro]
+    command: ["-conf", "/etc/coredns/Corefile"]
+    networks: {ppnet: {ipv4_address: 172.28.0.24}, ppsandbox: {ipv4_address: 172.29.0.24}}
+
+  powerdns:
+    build: ./pdns
+    image: packetpilot-pdns
+    volumes: [./zones:/zones:ro, ./pdns/pdns.conf:/etc/pdns/pdns.conf:ro, ./pdns/named.conf:/etc/pdns/named.conf:ro]
+    networks: {ppnet: {ipv4_address: 172.28.0.25}, ppsandbox: {ipv4_address: 172.29.0.25}}

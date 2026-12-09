@@ -1,0 +1,4 @@
+pp.test:53 {
+    file /zones/pp.test.zone
+    errors
+}

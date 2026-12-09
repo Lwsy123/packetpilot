@@ -1,0 +1,66 @@
+{
+ "agent_v2": {
+  "cases": 10,
+  "precision": 1.0,
+  "recall": 0.846,
+  "f1": 0.917,
+  "case_accuracy": 0.8,
+  "executable_probe_rate": 1.0,
+  "citation_accuracy": 1.0,
+  "citations": 12,
+  "analyst_quote_accuracy": 0.0,
+  "unsupported_verdict_rate": 0.071,
+  "avg_probes": 7.2,
+  "avg_llm_calls": 6.2,
+  "avg_tokens": 27250,
+  "avg_seconds": 18.5,
+  "per_family": {
+   "basic": {
+    "precision": 1.0,
+    "recall": 0.889,
+    "f1": 0.941,
+    "case_accuracy": 0.875,
+    "cases": 8
+   },
+   "truncation": {
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.857,
+    "case_accuracy": 0.5,
+    "cases": 2
+   }
+  }
+ },
+ "agent": {
+  "cases": 10,
+  "precision": 1.0,
+  "recall": 0.615,
+  "f1": 0.762,
+  "case_accuracy": 0.5,
+  "executable_probe_rate": 1.0,
+  "citation_accuracy": 1.0,
+  "citations": 8,
+  "analyst_quote_accuracy": 1.0,
+  "unsupported_verdict_rate": 0.0,
+  "avg_probes": 8.9,
+  "avg_llm_calls": 2.8,
+  "avg_tokens": 9678,
+  "avg_seconds": 9.1,
+  "per_family": {
+   "basic": {
+    "precision": 1.0,
+    "recall": 0.444,
+    "f1": 0.615,
+    "case_accuracy": 0.375,
+    "cases": 8
+   },
+   "truncation": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 2
+   }
+  }
+ }
+}

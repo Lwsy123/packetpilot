@@ -1,0 +1,48 @@
+{
+ "agent_v2": {
+  "cases": 49,
+  "precision": 0.722,
+  "recall": 1.0,
+  "f1": 0.839,
+  "case_accuracy": 0.898,
+  "executable_probe_rate": 1.0,
+  "citation_accuracy": 1.0,
+  "citations": 33,
+  "analyst_quote_accuracy": 0.0,
+  "unsupported_verdict_rate": 0.0,
+  "avg_probes": 8.82,
+  "avg_llm_calls": 5.94,
+  "avg_tokens": 27463,
+  "avg_seconds": 19.0,
+  "per_family": {
+   "basic": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 15
+   },
+   "edns": {
+    "precision": 0.0,
+    "recall": 1.0,
+    "f1": 0.0,
+    "case_accuracy": 0.733,
+    "cases": 15
+   },
+   "malformed": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "case_accuracy": 1.0,
+    "cases": 9
+   },
+   "truncation": {
+    "precision": 0.0,
+    "recall": 1.0,
+    "f1": 0.0,
+    "case_accuracy": 0.9,
+    "cases": 10
+   }
+  }
+ }
+}

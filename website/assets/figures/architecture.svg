@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">PacketPilot architecture</title>
+  <desc id="d">A LangGraph state machine with six roles. Objective and target go to the Planner (LLM), which retrieves RFC passages by paragraph-level BM25 over 202 chunks of RFC 1035, 2308, 6891 and 7766 and writes fault hypotheses with verified quotes and predictions. The Probe Generator (LLM) writes typed probe specs for the hypotheses, and the Auditor (LLM) reviews them with static probe facts computed by code; blocking issues send the probes back, at most twice per round. The Probe Executor (code) sends the approved probes to the Docker testbed, captures them with tcpdump and turns every response into measured facts. The Verifier (LLM) lists anomalies with cited evidence and sets each hypothesis to confirmed, refuted, inconclusive, untested or not applicable. Unexplained anomalies loop back to the Planner for new hypotheses; hypotheses not yet tested loop back to the Probe Generator for more probes. When every anomaly is explained, or the budget is spent, the Reporter (LLM) writes the report. Code guards every claim: quotes must be verbatim, cited values must equal the measured facts, and each run is limited to 3 rounds, 24 LLM calls and 5 minutes.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrLoop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f47230"/>
+    </marker>
+    <style>
+      .llm { fill:#eaf3fd; stroke:#257de0; stroke-width:1.6 }
+      .det { fill:#f1f5f9; stroke:#64748b; stroke-width:1.6 }
+      .ext { fill:#ffffff; stroke:#94a3b8; stroke-width:1.4; stroke-dasharray:5 4 }
+      .ttl { font-size:15px; font-weight:700; fill:#0f172a }
+      .sub { font-size:12.5px; fill:#475569 }
+      .sm  { font-size:12px; fill:#475569 }
+      .pill-llm { fill:#257de0 }
+      .pill-det { fill:#5b6573 }
+      .pill-t { font-size:10px; font-weight:700; fill:#ffffff; letter-spacing:.06em }
+      .edge { stroke:#64748b; stroke-width:1.6; fill:none; marker-end:url(#arr) }
+      .loop { stroke:#f47230; stroke-width:2.2; fill:none; marker-end:url(#arrLoop) }
+      .lbl { font-size:12px; fill:#475569 }
+      .lbl-loop { font-size:12.5px; font-weight:600; fill:#b4480f }
+    </style>
+  </defs>
+  <rect width="1060" height="540" fill="#ffffff"/>
+
+  <!-- RFC corpus, read by the Planner -->
+  <rect class="ext" x="222" y="10" width="160" height="48" rx="10"/>
+  <text class="sm" x="302" y="29" text-anchor="middle" font-weight="700" fill="#0f172a">4 RFCs · 202 chunks</text>
+  <text class="sm" x="302" y="47" text-anchor="middle">1035 · 2308 · 6891 · 7766</text>
+  <path class="edge" d="M302 58 V78"/>
+  <text class="lbl" x="312" y="73">BM25</text>
+
+  <!-- auditor rework -->
+  <path class="edge" d="M716 80 V48 H560 V78"/>
+  <text class="lbl" x="638" y="40" text-anchor="middle">blocking issues: rework, at most 2 per round</text>
+
+  <!-- Row A -->
+  <rect class="ext" x="16" y="80" width="164" height="104" rx="12"/>
+  <text class="ttl" x="30" y="108">Objective</text>
+  <text class="sub" x="30" y="132">“Does it handle large</text>
+  <text class="sub" x="30" y="150">responses correctly?”</text>
+  <text class="sub" x="30" y="168">+ authorized target</text>
+
+  <rect class="llm" x="212" y="80" width="180" height="104" rx="12"/>
+  <text class="ttl" x="226" y="108">Planner</text>
+  <rect class="pill-llm" x="342" y="93" width="38" height="18" rx="9"/><text class="pill-t" x="361" y="106" text-anchor="middle">LLM</text>
+  <text class="sub" x="226" y="132">intent · RFC queries</text>
+  <text class="sub" x="226" y="150">fault hypotheses with</text>
+  <text class="sub" x="226" y="168">quotes + predictions</text>
+
+  <rect class="llm" x="424" y="80" width="200" height="104" rx="12"/>
+  <text class="ttl" x="438" y="108">Probe Generator</text>
+  <rect class="pill-llm" x="574" y="93" width="38" height="18" rx="9"/><text class="pill-t" x="593" y="106" text-anchor="middle">LLM</text>
+  <text class="sub" x="438" y="132">typed probe specs</text>
+  <text class="sub" x="438" y="150">mapped to hypotheses</text>
+  <text class="sub" x="438" y="168">discriminating · control</text>
+
+  <rect class="llm" x="656" y="80" width="200" height="104" rx="12"/>
+  <text class="ttl" x="670" y="108">Auditor</text>
+  <rect class="pill-llm" x="806" y="93" width="38" height="18" rx="9"/><text class="pill-t" x="825" y="106" text-anchor="middle">LLM</text>
+  <text class="sub" x="670" y="132">coverage · discrimination</text>
+  <text class="sub" x="670" y="150">static probe facts</text>
+  <text class="sub" x="670" y="168">computed by code</text>
+
+  <rect class="det" x="888" y="80" width="156" height="104" rx="12"/>
+  <text class="ttl" x="902" y="106">Guards</text>
+  <rect class="pill-det" x="988" y="93" width="44" height="18" rx="9"/><text class="pill-t" x="1010" y="106" text-anchor="middle">CODE</text>
+  <text class="sm" x="902" y="126">quotes verbatim</text>
+  <text class="sm" x="902" y="143">values = measured</text>
+  <text class="sm" x="902" y="160">3 rounds, 24 LLM calls</text>
+  <text class="sm" x="902" y="177">5 minutes per run</text>
+
+  <!-- Row B -->
+  <rect class="ext" x="16" y="350" width="164" height="104" rx="12"/>
+  <text class="ttl" x="30" y="378">Outputs</text>
+  <text class="sub" x="30" y="402">verdict + hypotheses</text>
+  <text class="sub" x="30" y="420">report · wire.pcap</text>
+  <text class="sub" x="30" y="438">probes.py (dnspython)</text>
+
+  <rect class="llm" x="212" y="350" width="180" height="104" rx="12"/>
+  <text class="ttl" x="226" y="378">Reporter</text>
+  <rect class="pill-llm" x="342" y="363" width="38" height="18" rx="9"/><text class="pill-t" x="361" y="376" text-anchor="middle">LLM</text>
+  <text class="sub" x="226" y="402">report for engineers</text>
+  <text class="sub" x="226" y="420">unverified RFC refs</text>
+  <text class="sub" x="226" y="438">are flagged</text>
+
+  <rect class="llm" x="424" y="350" width="200" height="104" rx="12"/>
+  <text class="ttl" x="438" y="378">Verifier</text>
+  <rect class="pill-llm" x="574" y="363" width="38" height="18" rx="9"/><text class="pill-t" x="593" y="376" text-anchor="middle">LLM</text>
+  <text class="sub" x="438" y="402">anomalies + evidence</text>
+  <text class="sub" x="438" y="420">status per hypothesis:</text>
+  <text class="sub" x="438" y="438">confirmed · refuted · …</text>
+
+  <rect class="det" x="656" y="350" width="200" height="104" rx="12"/>
+  <text class="ttl" x="670" y="378">Probe Executor</text>
+  <rect class="pill-det" x="800" y="363" width="44" height="18" rx="9"/><text class="pill-t" x="822" y="376" text-anchor="middle">CODE</text>
+  <text class="sub" x="670" y="402">allowlisted UDP · TCP</text>
+  <text class="sub" x="670" y="420">tcpdump capture</text>
+  <text class="sub" x="670" y="438">measured facts (p2.r0.tc)</text>
+
+  <rect class="ext" x="888" y="350" width="156" height="104" rx="12"/>
+  <text class="ttl" x="902" y="376">Testbed</text>
+  <text class="sm" x="902" y="396">Docker Compose</text>
+  <text class="sm" x="902" y="413">BIND · Knot · NSD</text>
+  <text class="sm" x="902" y="430">CoreDNS · PowerDNS</text>
+  <text class="sm" x="902" y="447">+ 28 fault servers</text>
+
+  <!-- main flow -->
+  <path class="edge" d="M180 132 H210"/>
+  <path class="edge" d="M392 132 H422"/>
+  <path class="edge" d="M624 132 H654"/>
+  <path class="edge" d="M756 184 V348"/>
+  <text class="lbl" x="766" y="262">approved</text>
+  <text class="lbl" x="766" y="278">probes</text>
+  <path class="edge" d="M856 388 H886"/>
+  <path class="edge" d="M888 418 H858"/>
+  <path class="edge" d="M656 402 H626"/>
+  <path class="edge" d="M424 402 H394"/>
+  <path class="edge" d="M212 402 H182"/>
+  <text class="lbl" x="408" y="474" text-anchor="middle">every anomaly explained, or budget spent</text>
+
+  <!-- diagnosis loop -->
+  <path class="loop" d="M470 350 V300 H330 V186"/>
+  <text class="lbl-loop" x="320" y="240" text-anchor="end">unexplained anomalies:</text>
+  <text class="lbl-loop" x="320" y="257" text-anchor="end">new hypotheses</text>
+  <path class="loop" d="M590 350 V186"/>
+  <text class="lbl-loop" x="600" y="258">untested hypotheses:</text>
+  <text class="lbl-loop" x="600" y="275">more probes</text>
+
+  <!-- legend -->
+  <rect class="llm" x="16" y="496" width="18" height="14" rx="3"/>
+  <text class="sm" x="42" y="508">LLM role (DeepSeek, JSON mode)</text>
+  <rect class="det" x="262" y="496" width="18" height="14" rx="3"/>
+  <text class="sm" x="288" y="508">Deterministic code</text>
+  <rect class="ext" x="430" y="496" width="18" height="14" rx="3"/>
+  <text class="sm" x="456" y="508">Input, output or external system</text>
+  <path d="M676 503 H710" stroke="#f47230" stroke-width="2.2"/>
+  <text class="sm" x="718" y="508">Diagnosis loop</text>
+  <text class="sm" x="16" y="532">Orchestrated as a LangGraph StateGraph over one shared state. Code never decides a verdict; it measures and rejects ungrounded output.</text>
+</svg>

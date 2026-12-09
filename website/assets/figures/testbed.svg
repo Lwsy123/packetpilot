@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 440" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">PacketPilot Docker testbed</title>
+  <desc id="d">A Colima virtual machine on the host runs a Docker Compose testbed. The runner container holds the agent, the probe executor, tcpdump and the Gradio UI, which is published on 127.0.0.1:7860 only. The faultbed container at 172.28.0.10 runs 28 fault-injection servers on ports 5300 to 5327: one compliant reference, 20 single-fault servers and 7 diagnosis servers with two faults or a fault outside the requirement catalog. Five real authoritative DNS servers sit on the same isolated bridge network 172.28.0.0/24 with MTU 1500: BIND 9.20 at .21, Knot DNS at .22, NSD at .23, CoreDNS at .24 and PowerDNS at .25. A second, internal-only network 172.29.0.0/24 is used only by the sandboxed scripts of the naive baseline.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .host { fill:#ffffff; stroke:#cbd5e1; stroke-width:1.4; stroke-dasharray:6 5 }
+      .vm   { fill:#f8fafc; stroke:#94a3b8; stroke-width:1.4 }
+      .ctr  { fill:#ffffff; stroke:#64748b; stroke-width:1.5 }
+      .agent{ fill:#eaf3fd; stroke:#257de0; stroke-width:1.6 }
+      .srv  { fill:#ffffff; stroke:#64748b; stroke-width:1.5 }
+      .ttl  { font-size:15px; font-weight:700; fill:#0f172a }
+      .sub  { font-size:12.5px; fill:#475569 }
+      .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:12px; fill:#334155 }
+      .cap  { font-size:12.5px; font-weight:600; fill:#334155 }
+      .bus  { stroke:#257de0; stroke-width:4; stroke-linecap:round }
+      .bus2 { stroke:#94a3b8; stroke-width:3; stroke-dasharray:7 6; stroke-linecap:round }
+      .stub { stroke:#257de0; stroke-width:2 }
+      .stub2{ stroke:#94a3b8; stroke-width:1.6; stroke-dasharray:4 4 }
+      .edge { stroke:#64748b; stroke-width:1.6; fill:none; marker-end:url(#arr) }
+    </style>
+  </defs>
+  <rect width="1060" height="440" fill="#ffffff"/>
+
+  <!-- host -->
+  <rect class="host" x="8" y="8" width="1044" height="424" rx="16"/>
+  <text class="cap" x="26" y="34">Host machine (macOS)</text>
+
+  <rect class="ctr" x="26" y="88" width="170" height="78" rx="10"/>
+  <text class="ttl" x="40" y="114">Web browser</text>
+  <text class="mono" x="40" y="136">127.0.0.1:7860</text>
+  <text class="sub" x="40" y="155">UI is localhost-only</text>
+
+  <!-- VM -->
+  <rect class="vm" x="220" y="48" width="816" height="372" rx="14"/>
+  <text class="cap" x="238" y="72">Colima VM (vz · 4 CPU · 6 GB RAM) · Docker Compose</text>
+
+  <!-- runner -->
+  <path class="edge" d="M196 127 H242"/>
+  <rect class="agent" x="244" y="88" width="300" height="78" rx="10"/>
+  <text class="ttl" x="258" y="113">runner</text>
+  <text class="sub" x="258" y="134">PacketPilot agent · probe executor</text>
+  <text class="sub" x="258" y="153">tcpdump (NET_RAW, NET_ADMIN) · Gradio UI</text>
+
+  <!-- faultbed -->
+  <rect class="ctr" x="568" y="88" width="300" height="78" rx="10"/>
+  <text class="ttl" x="582" y="113">faultbed</text>
+  <text class="mono" x="660" y="113">172.28.0.10:5300–5327</text>
+  <text class="sub" x="582" y="134">28 fault-injection servers:</text>
+  <text class="sub" x="582" y="153">1 compliant, 20 single-fault, 7 diagnosis</text>
+
+  <!-- ppnet bus -->
+  <line class="stub" x1="394" y1="166" x2="394" y2="200"/>
+  <line class="stub" x1="718" y1="166" x2="718" y2="200"/>
+  <line class="bus" x1="244" y1="200" x2="1012" y2="200"/>
+  <text class="mono" x="1012" y="190" text-anchor="end">ppnet 172.28.0.0/24 · bridge · MTU 1500</text>
+
+  <!-- real servers -->
+  <line class="stub" x1="314" y1="200" x2="314" y2="236"/>
+  <line class="stub" x1="471" y1="200" x2="471" y2="236"/>
+  <line class="stub" x1="628" y1="200" x2="628" y2="236"/>
+  <line class="stub" x1="785" y1="200" x2="785" y2="236"/>
+  <line class="stub" x1="942" y1="200" x2="942" y2="236"/>
+
+  <rect class="srv" x="244" y="236" width="140" height="84" rx="10"/>
+  <text class="ttl" x="258" y="261">BIND 9.20</text>
+  <text class="mono" x="258" y="283">172.28.0.21</text>
+  <text class="sub" x="258" y="304">official image</text>
+
+  <rect class="srv" x="401" y="236" width="140" height="84" rx="10"/>
+  <text class="ttl" x="415" y="261">Knot DNS</text>
+  <text class="mono" x="415" y="283">172.28.0.22</text>
+  <text class="sub" x="415" y="304">official image</text>
+
+  <rect class="srv" x="558" y="236" width="140" height="84" rx="10"/>
+  <text class="ttl" x="572" y="261">NSD</text>
+  <text class="mono" x="572" y="283">172.28.0.23</text>
+  <text class="sub" x="572" y="304">Alpine package</text>
+
+  <rect class="srv" x="715" y="236" width="140" height="84" rx="10"/>
+  <text class="ttl" x="729" y="261">CoreDNS</text>
+  <text class="mono" x="729" y="283">172.28.0.24</text>
+  <text class="sub" x="729" y="304">official image</text>
+
+  <rect class="srv" x="872" y="236" width="140" height="84" rx="10"/>
+  <text class="ttl" x="886" y="261">PowerDNS</text>
+  <text class="mono" x="886" y="283">172.28.0.25</text>
+  <text class="sub" x="886" y="304">bind backend</text>
+
+  <!-- sandbox network -->
+  <line class="stub2" x1="314" y1="320" x2="314" y2="366"/>
+  <line class="stub2" x1="471" y1="320" x2="471" y2="366"/>
+  <line class="stub2" x1="628" y1="320" x2="628" y2="366"/>
+  <line class="stub2" x1="785" y1="320" x2="785" y2="366"/>
+  <line class="stub2" x1="942" y1="320" x2="942" y2="366"/>
+  <line class="bus2" x1="244" y1="366" x2="1012" y2="366"/>
+  <text class="mono" x="244" y="394">ppsandbox 172.29.0.0/24 · internal, no route out</text>
+  <text class="sub" x="244" y="412">used only by the naive baseline's throw-away script containers (faultbed is attached too)</text>
+</svg>

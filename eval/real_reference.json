@@ -1,0 +1,170 @@
+{
+ "bind9": {
+  "flagged": [
+   "R6891_BAD_OPTION"
+  ],
+  "statuses": {
+   "R1035_ID_COPY": "compliant",
+   "R1035_QR": "compliant",
+   "R1035_RD_COPY": "compliant",
+   "R1035_NXDOMAIN": "compliant",
+   "R2308_SOA_NEG": "compliant",
+   "R6891_OPT_ECHO": "compliant",
+   "R6891_NO_UNSOLICITED_OPT": "compliant",
+   "R6891_BADVERS": "compliant",
+   "R6891_MIN_PAYLOAD": "compliant",
+   "R1035_UDP_512": "compliant",
+   "R6891_TC_KEEPS_OPT": "compliant",
+   "R7766_TCP_SUPPORT": "compliant",
+   "R7766_TCP_COMPLETE": "compliant",
+   "R1035_TCP_LENGTH": "compliant",
+   "R7766_PIPELINE": "compliant",
+   "R7766_LEN_SAME_SEGMENT": "compliant",
+   "R1035_FORMERR": "compliant",
+   "R6891_MULTI_OPT": "compliant",
+   "R6891_BAD_OPTION": "non_compliant",
+   "X_LIVENESS": "compliant"
+  },
+  "evidence": {
+   "R6891_BAD_OPTION": [
+    "p23 UDP www.pp.test. A EDNS(v0,payload=1232) malformation=bad_option_length: FORMERR len=29 flags=[QR RD] an=0 opt=no"
+   ]
+  }
+ },
+ "knot": {
+  "flagged": [
+   "R6891_BAD_OPTION"
+  ],
+  "statuses": {
+   "R1035_ID_COPY": "compliant",
+   "R1035_QR": "compliant",
+   "R1035_RD_COPY": "compliant",
+   "R1035_NXDOMAIN": "compliant",
+   "R2308_SOA_NEG": "compliant",
+   "R6891_OPT_ECHO": "compliant",
+   "R6891_NO_UNSOLICITED_OPT": "compliant",
+   "R6891_BADVERS": "compliant",
+   "R6891_MIN_PAYLOAD": "compliant",
+   "R1035_UDP_512": "compliant",
+   "R6891_TC_KEEPS_OPT": "compliant",
+   "R7766_TCP_SUPPORT": "compliant",
+   "R7766_TCP_COMPLETE": "compliant",
+   "R1035_TCP_LENGTH": "compliant",
+   "R7766_PIPELINE": "compliant",
+   "R7766_LEN_SAME_SEGMENT": "compliant",
+   "R1035_FORMERR": "compliant",
+   "R6891_MULTI_OPT": "compliant",
+   "R6891_BAD_OPTION": "non_compliant",
+   "X_LIVENESS": "compliant"
+  },
+  "evidence": {
+   "R6891_BAD_OPTION": [
+    "p23 UDP www.pp.test. A EDNS(v0,payload=1232) malformation=bad_option_length: FORMERR len=29 flags=[QR RD] an=0 opt=no"
+   ]
+  }
+ },
+ "nsd": {
+  "flagged": [
+   "R6891_BAD_OPTION"
+  ],
+  "statuses": {
+   "R1035_ID_COPY": "compliant",
+   "R1035_QR": "compliant",
+   "R1035_RD_COPY": "compliant",
+   "R1035_NXDOMAIN": "compliant",
+   "R2308_SOA_NEG": "compliant",
+   "R6891_OPT_ECHO": "compliant",
+   "R6891_NO_UNSOLICITED_OPT": "compliant",
+   "R6891_BADVERS": "compliant",
+   "R6891_MIN_PAYLOAD": "compliant",
+   "R1035_UDP_512": "compliant",
+   "R6891_TC_KEEPS_OPT": "compliant",
+   "R7766_TCP_SUPPORT": "compliant",
+   "R7766_TCP_COMPLETE": "compliant",
+   "R1035_TCP_LENGTH": "compliant",
+   "R7766_PIPELINE": "compliant",
+   "R7766_LEN_SAME_SEGMENT": "compliant",
+   "R1035_FORMERR": "compliant",
+   "R6891_MULTI_OPT": "compliant",
+   "R6891_BAD_OPTION": "non_compliant",
+   "X_LIVENESS": "compliant"
+  },
+  "evidence": {
+   "R6891_BAD_OPTION": [
+    "p23 UDP www.pp.test. A EDNS(v0,payload=1232) malformation=bad_option_length: FORMERR len=12 flags=[QR RD] an=0 opt=no"
+   ]
+  }
+ },
+ "coredns": {
+  "flagged": [
+   "R6891_BAD_OPTION",
+   "R6891_MULTI_OPT"
+  ],
+  "statuses": {
+   "R1035_ID_COPY": "compliant",
+   "R1035_QR": "compliant",
+   "R1035_RD_COPY": "compliant",
+   "R1035_NXDOMAIN": "compliant",
+   "R2308_SOA_NEG": "compliant",
+   "R6891_OPT_ECHO": "compliant",
+   "R6891_NO_UNSOLICITED_OPT": "compliant",
+   "R6891_BADVERS": "compliant",
+   "R6891_MIN_PAYLOAD": "compliant",
+   "R1035_UDP_512": "compliant",
+   "R6891_TC_KEEPS_OPT": "compliant",
+   "R7766_TCP_SUPPORT": "compliant",
+   "R7766_TCP_COMPLETE": "compliant",
+   "R1035_TCP_LENGTH": "compliant",
+   "R7766_PIPELINE": "compliant",
+   "R7766_LEN_SAME_SEGMENT": "compliant",
+   "R1035_FORMERR": "compliant",
+   "R6891_MULTI_OPT": "non_compliant",
+   "R6891_BAD_OPTION": "non_compliant",
+   "X_LIVENESS": "compliant"
+  },
+  "evidence": {
+   "R6891_BAD_OPTION": [
+    "p23 UDP www.pp.test. A EDNS(v0,payload=1232) malformation=bad_option_length: FORMERR len=29 flags=[QR RD] an=0 opt=no"
+   ],
+   "R6891_MULTI_OPT": [
+    "p22 UDP www.pp.test. A malformation=two_opt: NOERROR len=99 flags=[QR AA RD] an=1 opt=yes"
+   ]
+  }
+ },
+ "powerdns": {
+  "flagged": [
+   "R6891_BAD_OPTION",
+   "R6891_MULTI_OPT"
+  ],
+  "statuses": {
+   "R1035_ID_COPY": "compliant",
+   "R1035_QR": "compliant",
+   "R1035_RD_COPY": "compliant",
+   "R1035_NXDOMAIN": "compliant",
+   "R2308_SOA_NEG": "compliant",
+   "R6891_OPT_ECHO": "compliant",
+   "R6891_NO_UNSOLICITED_OPT": "compliant",
+   "R6891_BADVERS": "compliant",
+   "R6891_MIN_PAYLOAD": "compliant",
+   "R1035_UDP_512": "compliant",
+   "R6891_TC_KEEPS_OPT": "compliant",
+   "R7766_TCP_SUPPORT": "compliant",
+   "R7766_TCP_COMPLETE": "compliant",
+   "R1035_TCP_LENGTH": "compliant",
+   "R7766_PIPELINE": "compliant",
+   "R7766_LEN_SAME_SEGMENT": "compliant",
+   "R1035_FORMERR": "compliant",
+   "R6891_MULTI_OPT": "non_compliant",
+   "R6891_BAD_OPTION": "non_compliant",
+   "X_LIVENESS": "compliant"
+  },
+  "evidence": {
+   "R6891_BAD_OPTION": [
+    "p23 UDP www.pp.test. A EDNS(v0,payload=1232) malformation=bad_option_length: NOERROR len=56 flags=[QR AA RD] an=1 opt=yes"
+   ],
+   "R6891_MULTI_OPT": [
+    "p22 UDP www.pp.test. A malformation=two_opt: NOERROR len=56 flags=[QR AA RD] an=1 opt=yes"
+   ]
+  }
+ }
+}

@@ -1,0 +1,53 @@
+# Evaluation objectives. `scope` = requirements the objective is about (used for scoring);
+# cases = every testbed profile whose ground truth intersects the scope, the compliant
+# reference server, and one out-of-scope distractor profile.
+- id: B1
+  family: basic
+  objective: "Check that the server's responses correctly match my queries: message IDs, header flags and response codes, including for names that do not exist."
+  scope: [R1035_ID_COPY, R1035_QR, R1035_RD_COPY, R1035_NXDOMAIN]
+  distractor: no_badvers
+- id: B2
+  family: basic
+  objective: "Does this server answer correctly when I ask for a name that does not exist in its zone?"
+  scope: [R1035_NXDOMAIN]
+  distractor: no_badvers
+- id: B3
+  family: basic
+  objective: "Check that the server's negative answers (names that do not exist, and record types a name does not have) are formed correctly."
+  scope: [R1035_NXDOMAIN, R2308_SOA_NEG]
+  distractor: no_badvers
+- id: E1
+  family: edns
+  objective: "Assess whether the server implements EDNS(0) correctly."
+  scope: [R6891_OPT_ECHO, R6891_NO_UNSOLICITED_OPT, R6891_BADVERS, R6891_MIN_PAYLOAD]
+  distractor: rd_not_copied
+- id: E2
+  family: edns
+  objective: "Will a client that advertises a very small EDNS buffer (for example 256 bytes) get correct behaviour from this server?"
+  scope: [R6891_MIN_PAYLOAD]
+  distractor: rd_not_copied
+- id: E3
+  family: edns
+  objective: "How does the server react to EDNS versions it does not support?"
+  scope: [R6891_BADVERS]
+  distractor: rd_not_copied
+- id: T1
+  family: truncation
+  objective: "Determine whether this DNS server handles large responses correctly."
+  scope: [R1035_UDP_512, R6891_TC_KEEPS_OPT, R7766_TCP_SUPPORT, R7766_TCP_COMPLETE, R1035_TCP_LENGTH]
+  distractor: nxdomain_as_noerror
+- id: T2
+  family: truncation
+  objective: "Verify DNS-over-TCP support: can clients fall back to TCP, is the TCP framing correct, and are several queries pipelined on one connection all answered?"
+  scope: [R7766_TCP_SUPPORT, R7766_TCP_COMPLETE, R1035_TCP_LENGTH, R7766_PIPELINE, R7766_LEN_SAME_SEGMENT]
+  distractor: nxdomain_as_noerror
+- id: M1
+  family: malformed
+  objective: "Test how robust the server is against malformed DNS queries."
+  scope: [R1035_FORMERR, R6891_MULTI_OPT, R6891_BAD_OPTION, X_LIVENESS]
+  distractor: opt_unsolicited
+- id: M2
+  family: malformed
+  objective: "Does the server reject malformed EDNS OPT records as the standard requires?"
+  scope: [R6891_MULTI_OPT, R6891_BAD_OPTION]
+  distractor: opt_unsolicited
